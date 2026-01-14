@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تم التهكير</title>
+  <style>
+    :root {
+      --bg: #000;
+      --green: #00ff6a;
+      --dim: #0f3;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--green);
+      font-family: "Courier New", Courier, monospace;
+      overflow: hidden;
+    }
+
+    .scanline {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 255, 106, 0.03) 0px,
+        rgba(0, 255, 106, 0.03) 2px,
+        transparent 3px,
+        transparent 6px
+      );
+      mix-blend-mode: screen;
+      pointer-events: none;
+      animation: flicker 6s infinite;
+    }
+
+    @keyframes flicker {
+      0%, 100% { opacity: 0.15; }
+      50% { opacity: 0.25; }
+    }
+
+    .container {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      padding: 24px;
+    }
+
+    .terminal {
+      width: min(900px, 92vw);
+      height: min(520px, 70vh);
+      border: 1px solid #0a0;
+      box-shadow: 0 0 24px rgba(0, 255, 106, 0.2), inset 0 0 12px rgba(0, 255, 106, 0.15);
+      background: radial-gradient(ellipse at center, rgba(0, 40, 0, 0.6) 0%, rgba(0, 0, 0, 0.9) 70%);
+      padding: 16px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header {
+      color: var(--dim);
+      font-size: 14px;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      opacity: 0.8;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 10px;
+      height: 1.1em;
+      background: var(--green);
+      margin-left: 6px;
+      animation: blink 0.9s steps(1) infinite;
+      vertical-align: text-bottom;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .lines {
+      font-size: 16px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: var(--green);
+      text-shadow: 0 0 6px rgba(0, 255, 106, 0.35);
+    }
+
+    .muted {
+      color: var(--dim);
+    }
+
+    .matrix {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.08;
+      font-size: 14px;
+      line-height: 1.2;
+      color: var(--green);
+      text-shadow: 0 0 8px rgba(0, 255, 106, 0.4);
+    }
+
+    .footer {
+      position: absolute;
+      bottom: 8px;
+      left: 16px;
+      right: 16px;
+      color: var(--dim);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      opacity: 0.7;
+    }
+
+    .glow {
+      filter: drop-shadow(0 0 6px rgba(0, 255, 106, 0.5));
+    }
+  </style>
+</head>
+<body>
+  <div class="scanline"></div>
+  <div class="container">
+    <div class="terminal" aria-live="polite">
+      <div class="header">
+        <span>ACCESS CONSOLE // v1.3</span>
+        <span>STATUS: <strong class="glow">ONLINE</strong></span>
+      </div>
+
+      <div class="lines" id="lines"></div>
+
+      <div class="matrix" id="matrix" aria-hidden="true"></div>
+
+      <div class="footer">
+        <span>SECURE CHANNEL: AES-256</span>
+        <span>SESSION ID: 0xA1F3-7C9B</span>
+      </div>
+    </div>
+  </div>
+
+  <audio id="hackSound" src="hack.mp3" preload="auto"></audio>
+  <img id="hackImage" src="hack.jpg" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; max-width: 80%; max-height: 80%;">
+
+  <script>
+    // نصوص تُكتب تدريجيًا
+    const scriptLines = [
+      { t: "جارٍ تهيئة النظام...", d: 600 },
+      { t: "تحميل الوحدات: net, crypto, ui", d: 700 },
+      { t: "الاتصال بالخادم...", d: 800 },
+      { t: "تم التحقق من الهوية ✓", d: 700 },
+      { t: "منح صلاحيات المستخدم: root", d: 900 },
+      { t: "بدء تنفيذ الأوامر...", d: 700 },
+      { t: "تم التهكير", d: 1200 }, // الرسالة المطلوبة
+    ];
+
+    const linesEl = document.getElementById("lines");
+
+    // تأثير الكتابة حرفًا حرفًا
+    async function typeLine(text, delay = 30) {
+      return new Promise(resolve => {
+        let i = 0;
+        const line = document.createElement("div");
+        const span = document.createElement("span");
+        const cursor = document.createElement("span");
+        cursor.className = "cursor";
+        line.appendChild(span);
+        line.appendChild(cursor);
+        linesEl.appendChild(line);
+
+        const interval = setInterval(() => {
+          span.textContent += text[i++];
+          if (i >= text.length) {
+            clearInterval(interval);
+            cursor.remove();
+            resolve();
+          }
+          linesEl.scrollTop = linesEl.scrollHeight;
+        }, delay);
+      });
+    }
+
+    // كتابة النصوص بالتتابع مع فواصل زمنية
+    async function runScript() {
+      for (const { t, d } of scriptLines) {
+        await typeLine(t, 28);
+        await new Promise(r => setTimeout(r, d));
+
+        // إذا النص هو "تم التهكير" شغّل الصوت
+        if (t === "تم التهكير") {
+          document.getElementById("hackSound").play();
+          document.getElementById("hackImage").style.display = "block";
+        }
+      }
+      // سطر ختامي
+      const done = document.createElement("div");
+      done.innerHTML = '<span class="muted">[انتهى]</span>';
+      linesEl.appendChild(done);
+    }
+
+    // تأثير “ماتريكس” الخلفي
+    function startMatrix() {
+      const matrixEl = document.getElementById("matrix");
+      const cols = Math.floor(window.innerWidth / 16);
+      const rows = Math.floor(window.innerHeight / 18);
+      const chars = "01آبتثجحخدذرزسشصضطظعغفقكلمنهوي";
+      const streams = new Array(cols).fill(0).map(() => Math.floor(Math.random() * rows));
+
+      function draw() {
+        let out = "";
+        for (let c = 0; c < cols; c++) {
+          streams[c] = (streams[c] + (Math.random() > 0.5 ? 1 : 0)) % rows;
+          for (let r = 0; r < rows; r++) {
+            out += (r === streams[c]) ? chars[Math.floor(Math.random() * chars.length)] : " ";
+          }
+          out += "\n";
+        }
+        matrixEl.textContent = out;
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // بدء التأثيرات
+    startMatrix();
+    runScript();
+  </script>
+</body>
+</html>
